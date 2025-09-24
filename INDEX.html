@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elegant Timer</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #2c3e50, #4ca1af);
+      --text-color: #fff;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --btn-bg: #ffffff20;
+      --btn-bg-hover: #ffffff40;
+    }
+
+    body.light {
+      --bg-gradient: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+      --text-color: #333;
+      --card-bg: rgba(0, 0, 0, 0.05);
+      --btn-bg: #00000010;
+      --btn-bg-hover: #00000030;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-color);
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+
+    .timer-container {
+      text-align: center;
+      padding: 2rem;
+      border-radius: 20px;
+      background: var(--card-bg);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(8px);
+    }
+
+    .time-display {
+      font-size: 5rem;
+      font-weight: bold;
+      letter-spacing: 4px;
+      margin-bottom: 1.5rem;
+      text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .controls button {
+      background: var(--btn-bg);
+      border: none;
+      margin: 0.5rem;
+      padding: 1rem 2rem;
+      font-size: 1.2rem;
+      border-radius: 12px;
+      color: var(--text-color);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .controls button:hover {
+      background: var(--btn-bg-hover);
+      transform: scale(1.05);
+    }
+
+    .inputs {
+      margin-bottom: 1.5rem;
+    }
+
+    .inputs input {
+      width: 80px;
+      padding: 0.5rem;
+      font-size: 1.2rem;
+      margin: 0.3rem;
+      border: none;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .theme-toggle {
+      margin-top: 1rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--text-color);
+    }
+  </style>
+</head>
+<body>
+  <div class="timer-container">
+    <div class="time-display" id="timeDisplay">00:00:00</div>
+
+    <div class="inputs">
+      <input type="number" id="hours" placeholder="HH" min="0">
+      <input type="number" id="minutes" placeholder="MM" min="0" max="59">
+      <input type="number" id="seconds" placeholder="SS" min="0" max="59">
+    </div>
+
+    <div class="controls">
+      <button onclick="startTimer()">Start</button>
+      <button onclick="pauseTimer()">Pause</button>
+      <button onclick="resetTimer()">Reset</button>
+      <button onclick="snoozeTimer()">Snooze 5m</button>
+    </div>
+
+    <div class="theme-toggle" onclick="toggleTheme()">🌙 Toggle Dark/Light</div>
+  </div>
+
+  <audio id="alarmSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+  <script>
+    let timer;
+    let remainingTime = 0;
+    let isRunning = false;
+
+    function updateDisplay(seconds) {
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      document.getElementById('timeDisplay').textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      const h = parseInt(document.getElementById('hours').value) || 0;
+      const m = parseInt(document.getElementById('minutes').value) || 0;
+      const s = parseInt(document.getElementById('seconds').value) || 0;
+      if (remainingTime === 0) {
+        remainingTime = h * 3600 + m * 60 + s;
+      }
+      if (remainingTime <= 0) return;
+      isRunning = true;
+      timer = setInterval(() => {
+        if (remainingTime > 0) {
+          remainingTime--;
+          updateDisplay(remainingTime);
+        } else {
+          clearInterval(timer);
+          isRunning = false;
+          document.getElementById('alarmSound').play();
+          if (Notification.permission === "granted") {
+            new Notification("⏰ Time's up!");
+          }
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timer);
+      isRunning = false;
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      isRunning = false;
+      remainingTime = 0;
+      updateDisplay(0);
+    }
+
+    function snoozeTimer() {
+      clearInterval(timer);
+      remainingTime = 5 * 60; // 5 minutes
+      isRunning = false;
+      startTimer();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light");
+    }
+
+    // Request notification permission on load
+    if (Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+  </script>
+</body>
+</html>
